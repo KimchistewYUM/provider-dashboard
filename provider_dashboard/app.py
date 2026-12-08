@@ -320,29 +320,10 @@ with tab_kpis:
                          hovertemplate="<b>%{fullData.name}</b><br>Month %{x}: %{y} escalated<extra></extra>")
         fx.update_xaxes(dtick=1, title="Month")
         st.plotly_chart(style(fx, y_title="Requests", hover="closest"), width="stretch")
-    else:
-        fe = go.Figure(go.Bar(x=m_sel.month, y=m_sel.escalations, marker_color="#c84f6e", marker_line_color="#ffffff", marker_line_width=2,
-                              hovertemplate="Month %{x}: %{y} escalated<extra></extra>"))
-        fe.update_layout(title=f"Escalations per month ({policy}) - the by-specialty split was not exported for this run")
-        fe.update_xaxes(dtick=1, title="Month")
-        st.plotly_chart(style(fe, y_title="Escalations", legend=False, hover="closest"), width="stretch")
 
     # ----- network map: street map, click a provider, play the months
     st.markdown("#### Network map (green 2+ seats left, yellow 1, red panel full, purple recruited, gray left the network)")
     META = json.load(open(PACK / "grid_meta.json"))
-    # Plain (offline) background: land and water drawn from the model's own 1-mile county grid (1 = water).
-    _grid = pd.read_csv(PACK / "county_grid.csv", header=None).to_numpy()
-
-    def _cell(r_, c_):
-        n_ = META["lat_north"] - r_ * META["cell_deg_lat"]; w_ = META["lon_west"] + c_ * META["cell_deg_lon"]
-        sl_, el_ = n_ - META["cell_deg_lat"], w_ + META["cell_deg_lon"]
-        return [[w_, n_], [el_, n_], [el_, sl_], [w_, sl_], [w_, n_]]
-
-    _wet = [[_cell(r_, c_)] for r_, c_ in zip(*np.where(_grid == 1))]
-    PLAIN_LAYERS = [
-        dict(sourcetype="geojson", type="fill", color="#bcd5ea", opacity=1.0, below="traces", fill=dict(outlinecolor="#bcd5ea"),
-             source={"type": "Feature", "properties": {}, "geometry": {"type": "MultiPolygon", "coordinates": _wet}},
-             )]
     pr = providers.set_index("provider_id").copy()
     # Dots sit at the center of their 1-mile grid cell (the model's own position), nudged a little so dots in one cell don't stack.
     jit = np.random.default_rng(42).uniform(-0.3, 0.3, size=(len(pr), 2))
@@ -424,7 +405,7 @@ with tab_kpis:
             fm.add_trace(go.Scattermap(lat=[r.map_lat], lon=[r.map_lon], mode="markers", hoverinfo="skip", showlegend=False,
                                        marker=dict(size=13, color=SEAT_COLORS[r.status])))
         fm.update_layout(template="plotly_white", height=720, margin=dict(l=0, r=0, t=0, b=0), hovermode="closest",
-                         map=dict(style="carto-positron" if street else "white-bg", layers=[] if street else PLAIN_LAYERS,
+                         map=dict(style="carto-positron",
                                   center=dict(lat=25.83, lon=-80.30), zoom=9.0),
                          legend=dict(orientation="h", y=0.01, x=0.01, bgcolor="rgba(255,255,255,0.85)"), legend_title_text="")
         if spec is not None:
@@ -454,9 +435,8 @@ with tab_kpis:
     zips["map_lat"] = META["lat_north"] - (zips.grid_row + 0.5) * META["cell_deg_lat"]
     zips["map_lon"] = META["lon_west"] + (zips.grid_col + 0.5) * META["cell_deg_lon"]
 
-    c_a, c_b = st.columns([4, 1.6])
-    mo = c_a.slider("Show the network at the end of month", 1, 12, 12, key="map_month")
-    street = c_b.toggle("Street map", value=True, help="On: a street map (needs internet). Off: a plain map with land and water from the model grid.")
+    mo = st.slider("Show the network at the end of month", 1, 12, 12, key="map_month")
+    street = True
     m1, m2 = st.columns([3, 2])
     all_specs = sorted(network_state(12).specialty.unique())
     with m2:
