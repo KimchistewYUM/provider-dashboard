@@ -960,8 +960,7 @@ with tab_report:
     bg = sens[sens.parameter == "backgroundShare"].set_index("value").realized_access_mean
     rs = sens[sens.parameter == "recruitSuccess"].set_index("value").realized_access_mean
     best_opt = opt.realized_access_after_exit.max()
-    st.caption(f"Draft written from the saved model runs ({n_seeds} Monte Carlo seeds per scenario and policy). "
-               "Team: edit the wording before the final.")
+    st.caption(f"Written from the saved model runs ({n_seeds} Monte Carlo seeds per scenario and policy).")
     st.markdown("### What did the model reveal that was not obvious before?")
     st.markdown(
         f"- On paper the network covers **{base.geo_adequacy:.1%}** of members (distance only), but realized access is "
